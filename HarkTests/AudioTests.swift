@@ -121,6 +121,19 @@ private func fill(_ buffer: RollingBuffer, seconds: Int, endingAt end: Date, fro
         #expect(abs(duration - 3) < 0.05)
     }
 
+    @Test func excerptsCanStartLater() throws {
+        let buffer = RollingBuffer(directory: folder(), window: 60, segmentSeconds: 1)
+        defer { buffer.destroy() }
+        fill(buffer, seconds: 4, endingAt: .now)
+        let excerpt = try #require(buffer.excerpt(from: 24_000))
+        #expect(excerpt.start == 24_000 && excerpt.end == 4 * 48_000)
+        #expect(excerpt.slices(from: excerpt.start) == excerpt.slices)
+        let later = excerpt.slices(from: 2 * 48_000 + 100)
+        #expect(later.reduce(0) { $0 + Int64($1.frames) } == 2 * 48_000 - 100)
+        #expect(later.first?.start == 100)
+        #expect(excerpt.slices(from: excerpt.end).isEmpty)
+    }
+
     @Test func longClipsStaySmallEnoughForAI() {
         #expect(ClipExporter.bitRate(for: 300) == 160_000)
         #expect(ClipExporter.bitRate(for: 3600) == 160_000)

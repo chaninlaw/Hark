@@ -43,7 +43,12 @@ final class HarkModel {
     private var previewStart: Int64 = 0
     /// The user is moving the picked moment while listening.
     private var isScrubbing = false
-    @ObservationIgnored private var scrubEnd: Task<Void, Never>?
+    @ObservationIgnored private var scrubbed: TimeInterval?
+    @ObservationIgnored private var lastJump = ContinuousClock.now
+    @ObservationIgnored private var nextJump: Task<Void, Never>?
+    /// How long each moment is heard during a drag: enough to tell speech from
+    /// silence and one voice from another.
+    private static let taste = Duration.milliseconds(150)
     static let recentClips = 3
     @ObservationIgnored private var clipLimit = recentClips
     @ObservationIgnored private var clipLoad = 0
@@ -155,25 +160,33 @@ final class HarkModel {
         player.refresh()
     }
 
-    /// Moves the start of the clip. While listening, the sound stops until
-    /// `finishSelecting` and then goes on from the new moment.
+    /// Moves the start of the clip. While listening, the sound follows: a taste
+    /// of each moment during a drag, and normal playback wherever it rests.
     func select(secondsAgo: TimeInterval) {
-        scrubEnd?.cancel()
-        if player.source == .timeline {
-            player.stop()
+        if isPreviewing {
+            // A hand held still jitters. That must not restart the sound.
+            guard scrubbed != secondsAgo else { return }
+            scrubbed = secondsAgo
             isScrubbing = true
         }
         anchor = snapshot.frame(secondsAgo: secondsAgo)
         preferences.lastDuration = max(5, secondsAgo)
+        if isScrubbing { followAnchor() }
     }
 
-    /// `delay` lets a held arrow key settle before the sound goes on.
-    func finishSelecting(after delay: Duration = .zero) {
-        guard isScrubbing else { return }
-        scrubEnd?.cancel()
-        scrubEnd = Task {
-            try? await Task.sleep(for: delay)
-            guard !Task.isCancelled, isScrubbing else { return }
+    func finishSelecting() {
+        isScrubbing = false
+        scrubbed = nil
+    }
+
+    private func followAnchor() {
+        guard nextJump == nil else { return }
+        let wait = Self.taste - (ContinuousClock.now - lastJump)
+        guard wait > .zero else { return startPreview() }
+        nextJump = Task {
+            try? await Task.sleep(for: wait)
+            guard !Task.isCancelled else { return }
+            nextJump = nil
             startPreview()
         }
     }
@@ -203,15 +216,18 @@ final class HarkModel {
     }
 
     private func startPreview() {
-        isScrubbing = false
-        guard let excerpt = buffer.excerpt(from: anchor) else { return }
+        lastJump = .now
         previewStart = anchor
-        attempt { try player.play(excerpt) }
+        if player.jump(to: anchor) { return }
+        // From the oldest sound, so a drag back needs no new excerpt.
+        guard let excerpt = buffer.excerpt(from: snapshot.oldest) else { return }
+        attempt { try player.play(excerpt, from: anchor) }
     }
 
     private func stopPlayback() {
-        scrubEnd?.cancel()
-        isScrubbing = false
+        nextJump?.cancel()
+        nextJump = nil
+        finishSelecting()
         player.stop()
     }
 

@@ -15,12 +15,42 @@ final class ClipPlayer {
     @ObservationIgnored private var pending = 0
     @ObservationIgnored private var generation = 0
     @ObservationIgnored private var excerpt: Excerpt?
+    @ObservationIgnored private var isJumping = false
 
     init() { engine.attach(node) }
 
-    func play(_ excerpt: Excerpt) throws {
-        try start(excerpt.slices, as: .timeline)
+    func play(_ excerpt: Excerpt, from frame: Int64) throws {
+        try start(excerpt.slices(from: frame), as: .timeline)
         self.excerpt = excerpt
+    }
+
+    /// Moves timeline playback without stopping the engine, so it can follow a
+    /// drag. False when this playback doesn't reach `frame`.
+    func jump(to frame: Int64) -> Bool {
+        guard source == .timeline, engine.isRunning, let excerpt,
+              frame >= excerpt.start, frame < excerpt.end else { return false }
+        generation += 1
+        let jump = generation
+        isJumping = true
+        elapsed = 0
+        // Cutting a wave short clicks. The mixer glides to a new volume, so a
+        // moment of silence hides the cut.
+        node.volume = 0
+        Task {
+            try? await Task.sleep(for: .milliseconds(20))
+            guard jump == generation else { return }
+            node.stop()
+            queue = excerpt.slices(from: frame)[...]
+            pending = 0
+            do {
+                try scheduleNext()
+                try scheduleNext()
+            } catch { return stop() }
+            node.volume = 1
+            node.play()
+            isJumping = false
+        }
+        return true
     }
 
     func play(clip url: URL) throws {
@@ -30,7 +60,9 @@ final class ClipPlayer {
 
     func stop() {
         generation += 1
+        isJumping = false
         node.stop()
+        node.volume = 1
         engine.stop()
         queue = []
         pending = 0
@@ -41,7 +73,7 @@ final class ClipPlayer {
 
     /// Call from the UI's refresh tick.
     func refresh() {
-        guard source != nil, let render = node.lastRenderTime,
+        guard source != nil, !isJumping, let render = node.lastRenderTime,
               let time = node.playerTime(forNodeTime: render) else { return }
         // A device change stops the engine without telling the node.
         guard engine.isRunning else { return stop() }

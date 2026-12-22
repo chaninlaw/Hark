@@ -74,7 +74,7 @@ struct TimelineStrip: View {
         let current = model.selected
         let amount: TimeInterval = current < 60 ? 5 : current < 600 ? 30 : 60
         select(max(5, current + direction * amount))
-        model.finishSelecting(after: .milliseconds(300))
+        model.finishSelecting()
     }
 
     private func draw(in context: inout GraphicsContext, size: CGSize) {

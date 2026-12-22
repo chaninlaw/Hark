@@ -12,9 +12,23 @@ struct Slice: Sendable, Equatable {
 /// Sound picked out of the buffer. Its files stay on disk while this value lives.
 struct Excerpt: Sendable {
     let slices: [Slice]
+    let start: Int64
     let startDate: Date
     let endDate: Date
     fileprivate let lease: Lease
+
+    var end: Int64 { slices.reduce(start) { $0 + Int64($1.frames) } }
+
+    /// The part from an absolute frame on.
+    func slices(from frame: Int64) -> [Slice] {
+        var at = start
+        return slices.compactMap { slice in
+            defer { at += Int64(slice.frames) }
+            let skip = max(0, frame - at)
+            guard skip < Int64(slice.frames) else { return nil }
+            return Slice(url: slice.url, start: slice.start + skip, frames: slice.frames - AVAudioFrameCount(skip))
+        }
+    }
 }
 
 fileprivate final class Lease: Sendable {
@@ -169,7 +183,7 @@ final class RollingBuffer: @unchecked Sendable {
             guard !slices.isEmpty, let start = snapshot.date(at: from),
                   let end = snapshot.date(at: snapshot.end) else { return nil }
             leases += 1
-            return Excerpt(slices: slices, startDate: start, endDate: end, lease: Lease { [self] in
+            return Excerpt(slices: slices, start: from, startDate: start, endDate: end, lease: Lease { [self] in
                 queue.async { self.endLease() }
             })
         }
