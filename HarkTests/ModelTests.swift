@@ -57,6 +57,9 @@ import Testing
         defaults.set(18000.0, forKey: "window")
         defaults.set(7.0, forKey: "clipSpeed")
         #expect(Preferences(from: defaults).clipSpeed == 1)
+        #expect(Preferences(from: defaults).clipVolume == 1)
+        defaults.set(-3.0, forKey: "clipVolume")
+        #expect(Preferences(from: defaults).clipVolume == 0)
         #expect(Preferences(from: defaults).window == 10800)
     }
 }

@@ -7,7 +7,8 @@ It listens in the background, keeps the last 3 hours, and erases the rest.
 - Press ⌃⌥S anywhere to save the usual length without opening anything.
 - While listening, drag to skim by ear, hold still to keep listening, and press Start here to begin the clip at what you hear.
 - Show all groups clips by day and searches their names.
-- Saved clips can be skimmed the same way and play from 0.5× to 2×.
+- Saved clips can be skimmed the same way, skip 15 seconds either way, and have
+  their own volume and speed.
 - Clips are `.m4a` files in `~/Music/Hark`.
 - Hark has no network access. Unsaved sound is deleted when Hark quits.
 

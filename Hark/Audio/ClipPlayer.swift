@@ -15,6 +15,8 @@ final class ClipPlayer {
 
     /// For saved clips only. Voices keep their pitch.
     var speed = 1.0 { didSet { pitch.rate = Float(speed) } }
+    /// For saved clips only, on top of the Mac's own volume.
+    var volume = 1.0 { didSet { setVolume() } }
 
     /// Keeps a clip open at its end while the user is still dragging.
     @ObservationIgnored var staysAtEnd = false
@@ -136,6 +138,11 @@ final class ClipPlayer {
         try engine.start()
         node.play()
         self.source = source
+        setVolume()
+    }
+
+    private func setVolume() {
+        fader.outputVolume = if case .clip = source { Float(volume) } else { 1 }
     }
 
     private func scheduleNext() throws {

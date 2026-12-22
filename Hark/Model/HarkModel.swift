@@ -27,6 +27,7 @@ final class HarkModel {
             preferences.save(to: defaults)
             if preferences.window != oldValue.window { buffer.setWindow(preferences.window) }
             if preferences.clipSpeed != oldValue.clipSpeed { player.speed = preferences.clipSpeed }
+            if preferences.clipVolume != oldValue.clipVolume { player.volume = preferences.clipVolume }
             let sources = { (p: Preferences) in (p.usesMicrophone, p.usesSystemAudio, p.microphoneUID) }
             if sources(preferences) != sources(oldValue), isOn { Task { await listen() } }
         }
@@ -65,6 +66,7 @@ final class HarkModel {
                                window: preferences.window)
         capture = AudioCapture(buffer: buffer)
         player.speed = preferences.clipSpeed
+        player.volume = preferences.clipVolume
         status = preferences.hasStarted ? .paused : .welcome
     }
 
@@ -207,6 +209,11 @@ final class HarkModel {
         clipTarget = min(max(seconds, 0), clip.duration)
         player.staysAtEnd = true
         follow { $0.jumpToTarget() }
+    }
+
+    func skip(_ clip: Clip, by seconds: TimeInterval) {
+        scrub(clip, to: clipPosition + seconds)
+        finishScrubbing()
     }
 
     func finishScrubbing() {

@@ -115,7 +115,7 @@ struct ClipRow: View {
         VStack(spacing: 2) {
             row
             // Outside the row, whose drag carries the file to another app.
-            if isPlaying { ClipScrubber(model: model, clip: clip).padding(.leading, 36).padding(.trailing, 6) }
+            if isPlaying { ClipControls(model: model, clip: clip).padding(.trailing, 6) }
         }
         .padding(.vertical, 4)
         .padding(.horizontal, -6)
@@ -178,62 +178,136 @@ struct ClipRow: View {
     }
 }
 
-/// Drag to skim the clip that is playing, and choose how fast it plays.
-private struct ClipScrubber: View {
+/// One line, like a video player. The volume and speed buttons swap the line for
+/// their own control, so the row never grows.
+struct ClipControls: View {
+    enum Line { case player, volume, speeds }
+
     let model: HarkModel
     let clip: Clip
+    @State var line = Line.player
+
+    var body: some View {
+        HStack(spacing: 4) {
+            switch line {
+            case .player: player
+            case .volume: volume
+            case .speeds: speeds
+            }
+        }
+        .labelStyle(.iconOnly)
+        .buttonStyle(IconButtonStyle())
+        .frame(height: 28)
+    }
+
+    @ViewBuilder private var player: some View {
+        Button("Back 15 seconds", systemImage: "gobackward.15") { model.skip(clip, by: -15) }
+            .buttonStyle(IconButtonStyle(symbolScale: 0.6)).help("Back 15 seconds")
+        Button("Forward 15 seconds", systemImage: "goforward.15") { model.skip(clip, by: 15) }
+            .buttonStyle(IconButtonStyle(symbolScale: 0.6)).help("Forward 15 seconds")
+        LineSlider(value: model.clipPosition / max(clip.duration, 0.1), label: "Position in \(clip.name)",
+                   spokenValue: Spoken.duration(model.clipPosition)) {
+            model.scrub(clip, to: $0 * clip.duration)
+        } onEnd: {
+            model.finishScrubbing()
+        } onStep: {
+            model.skip(clip, by: $0 * max(5, clip.duration / 60))
+        }
+        .padding(.horizontal, 6)
+        Button("Volume", systemImage: volumeSymbol) { line = .volume }.help("Volume")
+        Button(Self.label(model.preferences.clipSpeed)) { line = .speeds }
+            .buttonStyle(SpeedButtonStyle(isChosen: true)).frame(width: 48)
+            .help("Playback speed")
+            .accessibilityLabel("Playback speed, \(Self.label(model.preferences.clipSpeed))")
+    }
+
+    @ViewBuilder private var volume: some View {
+        let level = model.preferences.clipVolume
+        Image(systemName: volumeSymbol).font(.system(size: 13)).foregroundStyle(Theme.accent)
+            .frame(width: 28).accessibilityHidden(true)
+        LineSlider(value: level, label: "Volume", spokenValue: level.formatted(.percent.precision(.fractionLength(0)))) {
+            setVolume($0)
+        } onEnd: {} onStep: {
+            setVolume(level + $0 * 0.1)
+        }
+        Text(level.formatted(.percent.precision(.fractionLength(0))))
+            .font(.system(size: 12).monospacedDigit()).foregroundStyle(Theme.secondary)
+            .frame(width: 42, alignment: .trailing).accessibilityHidden(true)
+        Button("Done", systemImage: "checkmark") { line = .player }.help("Done")
+    }
+
+    private var speeds: some View {
+        HStack(spacing: 2) {
+            ForEach(Preferences.speeds, id: \.self) { speed in
+                let isChosen = model.preferences.clipSpeed == speed
+                Button(Self.label(speed)) {
+                    model.preferences.clipSpeed = speed
+                    line = .player
+                }
+                .buttonStyle(SpeedButtonStyle(isChosen: isChosen))
+                .accessibilityAddTraits(isChosen ? .isSelected : [])
+            }
+        }
+        .accessibilityElement(children: .contain).accessibilityLabel("Playback speed")
+    }
+
+    private static func label(_ speed: Double) -> String { speed.formatted() + "×" }
+
+    private var volumeSymbol: String {
+        switch model.preferences.clipVolume {
+        case 0: "speaker.slash.fill"
+        case ..<0.34: "speaker.wave.1.fill"
+        case ..<0.67: "speaker.wave.2.fill"
+        default: "speaker.wave.3.fill"
+        }
+    }
+
+    private func setVolume(_ level: Double) {
+        model.preferences.clipVolume = (min(max(level, 0), 1) * 100).rounded() / 100
+    }
+}
+
+/// A thin line to drag along. Values run from 0 to 1.
+private struct LineSlider: View {
+    let value: Double
+    let label: String
+    let spokenValue: String
+    let onDrag: (Double) -> Void
+    let onEnd: () -> Void
+    /// 1 or -1, from the arrow keys and VoiceOver.
+    let onStep: (Double) -> Void
     @FocusState private var isFocused: Bool
 
     var body: some View {
-        VStack(spacing: 4) {
-            GeometryReader { geometry in
-                let width = geometry.size.width
-                let x = width * min(max(model.clipPosition / max(clip.duration, 0.1), 0), 1)
-                ZStack(alignment: .leading) {
-                    Capsule().fill(Theme.faint).frame(height: 4)
-                    Capsule().fill(Theme.accent).frame(width: x, height: 4)
-                    Circle().fill(Theme.text).frame(width: 12, height: 12)
-                        .overlay { if isFocused { Circle().stroke(Theme.accent, lineWidth: 2).padding(-3) } }
-                        .offset(x: min(max(x - 6, 0), width - 12))
-                }
-                .frame(maxHeight: .infinity)
-                .contentShape(.rect)
-                .gesture(DragGesture(minimumDistance: 0).onChanged { drag in
-                    // Whole points, so a hand held still stays on one moment.
-                    model.scrub(clip, to: drag.location.x.rounded() / width * clip.duration)
-                }.onEnded { _ in model.finishScrubbing() })
+        GeometryReader { geometry in
+            let width = geometry.size.width
+            let x = width * min(max(value, 0), 1)
+            ZStack(alignment: .leading) {
+                Capsule().fill(Theme.faint).frame(height: 4)
+                Capsule().fill(Theme.accent).frame(width: x, height: 4)
+                Circle().fill(Theme.text).frame(width: 12, height: 12)
+                    .overlay { if isFocused { Circle().stroke(Theme.accent, lineWidth: 2).padding(-3) } }
+                    .offset(x: min(max(x - 6, 0), width - 12))
             }
-            .frame(height: 24)
-            .focusable().focused($isFocused).focusEffectDisabled()
-            .onMoveCommand { direction in
-                switch direction {
-                case .left: step(-1)
-                case .right: step(1)
-                default: break
-                }
-            }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Position in \(clip.name)")
-            .accessibilityValue(Spoken.duration(model.clipPosition))
-            .accessibilityAdjustableAction { step($0 == .increment ? 1 : -1) }
-
-            // Every speed in sight, one click each.
-            HStack(spacing: 2) {
-                ForEach(Preferences.speeds, id: \.self) { speed in
-                    let isChosen = model.preferences.clipSpeed == speed
-                    Button(speed.formatted() + "×") { model.preferences.clipSpeed = speed }
-                        .buttonStyle(SpeedButtonStyle(isChosen: isChosen))
-                        .accessibilityAddTraits(isChosen ? .isSelected : [])
-                }
-            }
-            .accessibilityElement(children: .contain).accessibilityLabel("Playback speed")
+            .frame(maxHeight: .infinity)
+            .contentShape(.rect)
+            .gesture(DragGesture(minimumDistance: 0).onChanged { drag in
+                // Whole points, so a hand held still stays on one value.
+                onDrag(min(max(drag.location.x.rounded() / width, 0), 1))
+            }.onEnded { _ in onEnd() })
         }
-        .padding(.bottom, 4)
-    }
-
-    private func step(_ direction: Double) {
-        model.scrub(clip, to: model.clipPosition + direction * max(5, clip.duration / 60))
-        model.finishScrubbing()
+        .focusable().focused($isFocused).focusEffectDisabled()
+        .onMoveCommand { direction in
+            switch direction {
+            case .left: onStep(-1)
+            case .right: onStep(1)
+            default: break
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(label)
+        .accessibilityValue(spokenValue)
+        .accessibilityAdjustableAction { onStep($0 == .increment ? 1 : -1) }
     }
 }
 
@@ -245,7 +319,7 @@ private struct SpeedButtonStyle: ButtonStyle {
         configuration.label
             .font(.system(size: 12, weight: isChosen ? .semibold : .regular).monospacedDigit())
             .foregroundStyle(isChosen ? Theme.accent : Theme.secondary)
-            .frame(maxWidth: .infinity, minHeight: 28)
+            .frame(maxWidth: .infinity, minHeight: 24)
             .background(Theme.text.opacity(configuration.isPressed ? 0.2 : isChosen ? 0.12 : isHovered ? 0.08 : 0),
                         in: .capsule)
             .contentShape(.capsule)

@@ -33,13 +33,15 @@ struct PrimaryButtonStyle: ButtonStyle {
 
 struct IconButtonStyle: ButtonStyle {
     var size: CGFloat = 28
+    /// Symbols with a number inside need more room to be read.
+    var symbolScale: CGFloat = 0.44
     var isFilled = false
     @Environment(\.isEnabled) private var isEnabled
     @State private var isHovered = false
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(size: size * 0.44, weight: .medium))
+            .font(.system(size: size * symbolScale, weight: .medium))
             .foregroundStyle(isEnabled ? Theme.text : Theme.faint)
             .frame(width: size, height: size)
             .background(Theme.text.opacity(configuration.isPressed ? 0.2 : isHovered || isFilled ? 0.12 : 0), in: .circle)
