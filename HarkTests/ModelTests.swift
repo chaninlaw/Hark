@@ -29,6 +29,19 @@ import Testing
         #expect(TimeScale.snapped(308) == 315)
         #expect(TimeScale.snapped(1) == 5)
     }
+
+    @Test func daysAreNeverAmbiguous() throws {
+        let calendar = Calendar.current
+        let now = try #require(calendar.date(from: DateComponents(year: 2026, month: 12, day: 23, hour: 1)))
+        func ago(_ days: Int) throws -> Date { try #require(calendar.date(byAdding: .day, value: -days, to: now)) }
+        #expect(Spoken.day(now, now: now) == "Today")
+        #expect(try Spoken.day(ago(1), now: now) == "Yesterday")
+        #expect(try Spoken.day(ago(7), now: now) != Spoken.day(ago(14), now: now))
+        #expect(try Spoken.time(ago(7), now: now) != Spoken.time(ago(14), now: now))
+        #expect(try Spoken.day(ago(365), now: now).contains("2025"))
+        let clips = try [0, 0, 1, 8].map { Clip(url: URL(filePath: "/\($0)"), date: try ago($0), duration: 1) }
+        #expect(Clip.byDay(clips).map(\.clips.count) == [2, 1, 1])
+    }
 }
 
 @Suite struct PreferencesTests {
@@ -42,6 +55,8 @@ import Testing
         #expect(Preferences(from: defaults).window == 3600)
         // Hark used to offer 5 hours.
         defaults.set(18000.0, forKey: "window")
+        defaults.set(7.0, forKey: "clipSpeed")
+        #expect(Preferences(from: defaults).clipSpeed == 1)
         #expect(Preferences(from: defaults).window == 10800)
     }
 }

@@ -20,11 +20,16 @@ struct Excerpt: Sendable {
     var end: Int64 { slices.reduce(start) { $0 + Int64($1.frames) } }
 
     /// The part from an absolute frame on.
-    func slices(from frame: Int64) -> [Slice] {
-        var at = start
-        return slices.compactMap { slice in
+    func slices(from frame: Int64) -> [Slice] { slices.dropping(frame - start) }
+}
+
+extension [Slice] {
+    /// What is left after the first `frames`.
+    func dropping(_ frames: Int64) -> [Slice] {
+        var at: Int64 = 0
+        return compactMap { slice in
             defer { at += Int64(slice.frames) }
-            let skip = max(0, frame - at)
+            let skip = Swift.max(0, frames - at)
             guard skip < Int64(slice.frames) else { return nil }
             return Slice(url: slice.url, start: slice.start + skip, frames: slice.frames - AVAudioFrameCount(skip))
         }

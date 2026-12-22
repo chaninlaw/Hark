@@ -7,6 +7,14 @@ struct Clip: Identifiable, Equatable, Sendable {
     let duration: TimeInterval
     var id: URL { url }
     var name: String { url.deletingPathExtension().lastPathComponent }
+
+    /// Splits clips, already newest first, into days.
+    static func byDay(_ clips: [Clip]) -> [(day: Date, clips: [Clip])] {
+        clips.reduce(into: []) { days, clip in
+            let day = Calendar.current.startOfDay(for: clip.date)
+            if days.last?.day == day { days[days.count - 1].clips.append(clip) } else { days.append((day, [clip])) }
+        }
+    }
 }
 
 struct TrashedClip: Equatable, Sendable {

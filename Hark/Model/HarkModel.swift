@@ -26,6 +26,7 @@ final class HarkModel {
             guard preferences != oldValue else { return }
             preferences.save(to: defaults)
             if preferences.window != oldValue.window { buffer.setWindow(preferences.window) }
+            if preferences.clipSpeed != oldValue.clipSpeed { player.speed = preferences.clipSpeed }
             let sources = { (p: Preferences) in (p.usesMicrophone, p.usesSystemAudio, p.microphoneUID) }
             if sources(preferences) != sources(oldValue), isOn { Task { await listen() } }
         }
@@ -46,6 +47,8 @@ final class HarkModel {
     @ObservationIgnored private var scrubbed: TimeInterval?
     @ObservationIgnored private var lastJump = ContinuousClock.now
     @ObservationIgnored private var nextJump: Task<Void, Never>?
+    /// Where a drag in a saved clip is headed, until the sound gets there.
+    private var clipTarget: TimeInterval?
     /// How long each moment is heard during a drag: enough to tell speech from
     /// silence and one voice from another.
     private static let taste = Duration.milliseconds(150)
@@ -61,6 +64,7 @@ final class HarkModel {
         buffer = RollingBuffer(directory: bufferDirectory ?? URL.cachesDirectory.appending(path: "Buffer"),
                                window: preferences.window)
         capture = AudioCapture(buffer: buffer)
+        player.speed = preferences.clipSpeed
         status = preferences.hasStarted ? .paused : .welcome
     }
 
@@ -171,7 +175,7 @@ final class HarkModel {
         }
         anchor = snapshot.frame(secondsAgo: secondsAgo)
         preferences.lastDuration = max(5, secondsAgo)
-        if isScrubbing { followAnchor() }
+        if isScrubbing { follow { $0.startPreview() } }
     }
 
     func finishSelecting() {
@@ -179,16 +183,42 @@ final class HarkModel {
         scrubbed = nil
     }
 
-    private func followAnchor() {
+    /// Jumps now, or as soon as the last moment has been heard long enough.
+    private func follow(_ jump: @escaping (HarkModel) -> Void) {
         guard nextJump == nil else { return }
         let wait = Self.taste - (ContinuousClock.now - lastJump)
-        guard wait > .zero else { return startPreview() }
+        guard wait > .zero else { return jump(self) }
         nextJump = Task {
             try? await Task.sleep(for: wait)
             guard !Task.isCancelled else { return }
             nextJump = nil
-            startPreview()
+            jump(self)
         }
+    }
+
+    // MARK: Moving within a saved clip
+
+    var clipPosition: TimeInterval { clipTarget ?? player.clipPosition }
+
+    /// The sound follows, as it does on the timeline.
+    func scrub(_ clip: Clip, to seconds: TimeInterval) {
+        guard player.source == .clip(clip.url), scrubbed != seconds else { return }
+        scrubbed = seconds
+        clipTarget = min(max(seconds, 0), clip.duration)
+        player.staysAtEnd = true
+        follow { $0.jumpToTarget() }
+    }
+
+    func finishScrubbing() {
+        scrubbed = nil
+        if clipTarget == nil { player.leaveEnd() } else { player.staysAtEnd = false }
+    }
+
+    private func jumpToTarget() {
+        guard let target = clipTarget else { return }
+        lastJump = .now
+        clipTarget = nil
+        player.jump(toSeconds: target)
     }
 
     var isPreviewing: Bool { player.source == .timeline || isScrubbing }
@@ -227,6 +257,7 @@ final class HarkModel {
     private func stopPlayback() {
         nextJump?.cancel()
         nextJump = nil
+        clipTarget = nil
         finishSelecting()
         player.stop()
     }
@@ -271,13 +302,13 @@ final class HarkModel {
     }
 
     func rename(_ clip: Clip, to name: String) async {
-        if player.source == .clip(clip.url) { player.stop() }
+        if player.source == .clip(clip.url) { stopPlayback() }
         attempt { _ = try library.rename(clip, to: name) }
         await reloadClips()
     }
 
     func trash(_ clip: Clip) async {
-        if player.source == .clip(clip.url) { player.stop() }
+        if player.source == .clip(clip.url) { stopPlayback() }
         attempt { trashed.append(try library.trash(clip)) }
         await reloadClips()
     }

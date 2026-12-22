@@ -58,6 +58,18 @@ enum Spoken {
     static func time(_ date: Date, now: Date = .now) -> String {
         let time = date.formatted(date: .omitted, time: .shortened)
         guard !Calendar.current.isDate(date, inSameDayAs: now) else { return time }
-        return date.formatted(.dateTime.weekday(.abbreviated)) + " " + time
+        // A weekday alone only names one day within the last week.
+        let days = Calendar.current.dateComponents([.day], from: Calendar.current.startOfDay(for: date), to: now).day ?? 0
+        return (days < 7 ? date.formatted(.dateTime.weekday(.abbreviated)) : day(date, now: now)) + " " + time
+    }
+
+    /// "Today", "Yesterday", "Tue 15 Dec", with the year once it differs.
+    static func day(_ date: Date, now: Date = .now) -> String {
+        let calendar = Calendar.current
+        if calendar.isDate(date, inSameDayAs: now) { return "Today" }
+        if let yesterday = calendar.date(byAdding: .day, value: -1, to: now),
+           calendar.isDate(date, inSameDayAs: yesterday) { return "Yesterday" }
+        let style = Date.FormatStyle.dateTime.weekday(.abbreviated).day().month(.abbreviated)
+        return date.formatted(calendar.isDate(date, equalTo: now, toGranularity: .year) ? style : style.year())
     }
 }
