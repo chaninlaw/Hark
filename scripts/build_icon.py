@@ -21,9 +21,16 @@ def ring(c, r, width, head, color, gap=62, cy=None):
     end = math.radians(-90)                 # arrow tip side: 12 o'clock
     start = math.radians(-90 - gap)         # the opening, upper left
     x0, y0 = c + r * math.cos(end), cy + r * math.sin(end)
-    x1, y1 = c + r * math.cos(start), cy + r * math.sin(start)
-    arc = (f'<path d="M{x0:.2f} {y0:.2f}A{r} {r} 0 1 1 {x1:.2f} {y1:.2f}" fill="none" '
-           f'stroke="{color}" stroke-width="{width}" stroke-linecap="round"/>')
+    outer, inner = r + width / 2, r - width / 2
+
+    def at(radius, angle):
+        return f"{c + radius * math.cos(angle):.2f} {cy + radius * math.sin(angle):.2f}"
+
+    # A filled outline, not a stroke: the glass effect lights the straight line
+    # that would close an open path, which shows as a scratch across the opening.
+    arc = (f'<path d="M{at(outer, end)}A{outer} {outer} 0 1 1 {at(outer, start)}'
+           f'A{width / 2} {width / 2} 0 0 1 {at(inner, start)}'
+           f'A{inner} {inner} 0 1 0 {at(inner, end)}Z" fill="{color}"/>')
     tip = x0 - head * 0.95
     base = x0 + head * 0.12
     j = head * 0.16
