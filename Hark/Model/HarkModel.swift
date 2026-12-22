@@ -1,0 +1,230 @@
+import AppKit
+@preconcurrency import AVFoundation
+import Observation
+
+/// Everything the menu bar item and popover show and do.
+@MainActor @Observable
+final class HarkModel {
+    enum Status: Equatable { case welcome, starting, listening, paused, failed(String) }
+
+    private(set) var status: Status
+    private(set) var snapshot = BufferSnapshot()
+    /// The moment to go back to, as an absolute frame, so it stays put while
+    /// new sound arrives.
+    private(set) var anchor: Int64 = 0
+    private(set) var clips: [Clip] = []
+    private(set) var saveProgress: Double?
+    private(set) var justSaved: URL?
+    private(set) var isMicrophoneBlocked = false
+    var alert: String?
+
+    var preferences: Preferences {
+        didSet {
+            guard preferences != oldValue else { return }
+            preferences.save(to: defaults)
+            if preferences.window != oldValue.window { buffer.setWindow(preferences.window) }
+            let sources = { (p: Preferences) in (p.usesMicrophone, p.usesSystemAudio, p.microphoneUID) }
+            if sources(preferences) != sources(oldValue), isOn { Task { await listen() } }
+        }
+    }
+
+    let player = ClipPlayer()
+    @ObservationIgnored let library: ClipLibrary
+    @ObservationIgnored private let defaults: UserDefaults
+    @ObservationIgnored private let buffer: RollingBuffer
+    @ObservationIgnored private let capture: AudioCapture
+    @ObservationIgnored private var health: Timer?
+    @ObservationIgnored private var isOn = false
+    @ObservationIgnored private var isAsleep = false
+
+    init(defaults: UserDefaults = .standard, library: ClipLibrary? = nil, bufferDirectory: URL? = nil) {
+        let preferences = Preferences(from: defaults)
+        self.defaults = defaults
+        self.preferences = preferences
+        self.library = library ?? ClipLibrary(defaults: defaults)
+        buffer = RollingBuffer(directory: bufferDirectory ?? URL.cachesDirectory.appending(path: "Buffer"),
+                               window: preferences.window)
+        capture = AudioCapture(buffer: buffer)
+        status = preferences.hasStarted ? .paused : .welcome
+    }
+
+    // MARK: Listening
+
+    /// Resumes at launch once the user has agreed to listen the first time.
+    func launch() {
+        if preferences.hasStarted { resume() }
+    }
+
+    func resume() {
+        preferences.hasStarted = true
+        isOn = true
+        status = .starting
+        health?.invalidate()
+        let timer = Timer(timeInterval: 2, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, self.isOn, !self.isAsleep, self.status != .starting else { return }
+                Task { await self.listen() }
+            }
+        }
+        timer.tolerance = 0.5
+        RunLoop.main.add(timer, forMode: .common)
+        health = timer
+        Task { await listen() }
+    }
+
+    func pause() {
+        isOn = false
+        health?.invalidate()
+        capture.stop()
+        status = .paused
+    }
+
+    func setAsleep(_ asleep: Bool) {
+        isAsleep = asleep
+        if asleep { capture.stop() }
+    }
+
+    func shutDown() {
+        player.stop()
+        capture.stopAndWait()
+        buffer.destroy()
+    }
+
+    private func listen() async {
+        var microphone: String?
+        if preferences.usesMicrophone {
+            isMicrophoneBlocked = !(await AVCaptureDevice.requestAccess(for: .audio))
+            if !isMicrophoneBlocked { microphone = AudioDevices.microphoneUID(chosen: preferences.microphoneUID) }
+        } else {
+            isMicrophoneBlocked = false
+        }
+        guard isOn, !isAsleep else { return }
+        guard microphone != nil || preferences.usesSystemAudio else {
+            capture.stop()
+            status = .failed(isMicrophoneBlocked ? "Microphone access is off" : "No microphone found")
+            return
+        }
+        do {
+            try await capture.ensureRunning(.init(microphoneUID: microphone,
+                                                  includesSystemAudio: preferences.usesSystemAudio))
+            // The user may have paused while a permission prompt was open.
+            guard isOn, !isAsleep else { return capture.stop() }
+            let failure = buffer.read().failure
+            status = failure.map { .failed($0) } ?? .listening
+        } catch {
+            if isOn { status = .failed(error.localizedDescription) }
+        }
+    }
+
+    // MARK: Picking a moment
+
+    var available: TimeInterval { snapshot.available }
+    var selected: TimeInterval { min(snapshot.secondsAgo(anchor), available) }
+    var canSave: Bool { selected >= 1 && saveProgress == nil }
+    var scale: TimeScale { TimeScale(window: preferences.window) }
+    var selectedDate: Date? { snapshot.date(at: anchor) }
+
+    func popoverOpened() {
+        refresh()
+        anchor = snapshot.frame(secondsAgo: preferences.lastDuration)
+        Task { await reloadClips() }
+    }
+
+    /// Called several times a second while the popover is open.
+    func refresh() {
+        snapshot = buffer.read().snapshot
+        anchor = max(anchor, snapshot.oldest)
+        player.refresh()
+    }
+
+    func select(secondsAgo: TimeInterval) {
+        if player.source == .timeline { player.stop() }
+        anchor = snapshot.frame(secondsAgo: secondsAgo)
+        preferences.lastDuration = max(5, secondsAgo)
+    }
+
+    /// Where preview playback is, as seconds ago.
+    var playhead: TimeInterval? {
+        player.source == .timeline ? max(0, selected - player.elapsed) : nil
+    }
+
+    // MARK: Actions
+
+    func togglePreview() {
+        if player.source == .timeline { return player.stop() }
+        guard let excerpt = buffer.excerpt(from: anchor) else { return }
+        attempt { try player.play(excerpt) }
+    }
+
+    func toggle(_ clip: Clip) {
+        if player.source == .clip(clip.url) { return player.stop() }
+        attempt { try player.play(clip: clip.url) }
+    }
+
+    func saveSelection() async { await save(from: anchor) }
+
+    /// Saves the usual length without opening the popover.
+    func quickSave() async {
+        let snapshot = buffer.read().snapshot
+        await save(from: snapshot.frame(secondsAgo: preferences.lastDuration))
+    }
+
+    private func save(from frame: Int64) async {
+        guard saveProgress == nil else { return }
+        guard let excerpt = buffer.excerpt(from: frame) else {
+            alert = "There is no sound to save yet."
+            return
+        }
+        player.stop()
+        saveProgress = 0
+        defer { saveProgress = nil }
+        do {
+            let url = try library.destination(for: excerpt.startDate)
+            try await ClipExporter.export(excerpt, to: url) { value in
+                Task { @MainActor in if self.saveProgress != nil { self.saveProgress = value } }
+            }
+            await reloadClips()
+            justSaved = url
+            Task {
+                try? await Task.sleep(for: .seconds(3))
+                if justSaved == url { justSaved = nil }
+            }
+        } catch {
+            alert = "Could not save the clip. \(error.localizedDescription)"
+        }
+    }
+
+    func rename(_ clip: Clip, to name: String) async {
+        if player.source == .clip(clip.url) { player.stop() }
+        attempt { _ = try library.rename(clip, to: name) }
+        await reloadClips()
+    }
+
+    func chooseFolder(_ url: URL) async {
+        attempt { try library.choose(url) }
+        await reloadClips()
+    }
+
+    func eraseBuffer() {
+        player.stop()
+        buffer.erase()
+        refresh()
+        anchor = snapshot.end
+    }
+
+    func reloadClips() async { clips = await library.recent(3) }
+
+    private func attempt(_ work: () throws -> Void) {
+        do { try work() } catch { alert = error.localizedDescription }
+    }
+
+    #if DEBUG
+    /// Fills the model for UI renders in tests.
+    func loadSample(status: Status, snapshot: BufferSnapshot, selected: TimeInterval, clips: [Clip]) {
+        self.status = status
+        self.snapshot = snapshot
+        self.clips = clips
+        anchor = snapshot.frame(secondsAgo: selected)
+    }
+    #endif
+}

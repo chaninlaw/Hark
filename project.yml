@@ -1,0 +1,63 @@
+name: Hark
+options:
+  bundleIdPrefix: com.chaninlaw
+  deploymentTarget: { macOS: "26.0" }
+  createIntermediateGroups: true
+packages:
+  KeyboardShortcuts:
+    url: https://github.com/sindresorhus/KeyboardShortcuts
+    exactVersion: 2.4.0
+settings:
+  base:
+    DEVELOPMENT_TEAM: XF37F9J9C6
+    SWIFT_VERSION: "6.0"
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  Hark:
+    type: application
+    platform: macOS
+    sources: [Hark]
+    dependencies:
+      - package: KeyboardShortcuts
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.chaninlaw.Hark
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        ENABLE_HARDENED_RUNTIME: YES
+        COMBINE_HIDPI_IMAGES: YES
+    info:
+      path: Hark/Info.plist
+      properties:
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSUIElement: true
+        LSApplicationCategoryType: public.app-category.productivity
+        ITSAppUsesNonExemptEncryption: false
+        NSMicrophoneUsageDescription: Hark keeps your side of recent conversations on this Mac, so you can go back and save it. Nothing leaves your Mac.
+        NSAudioCaptureUsageDescription: Hark keeps recent sound from your calls and apps on this Mac, so you can go back and save it. Nothing leaves your Mac.
+    entitlements:
+      path: Hark/Hark.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+        com.apple.security.device.audio-input: true
+        com.apple.security.assets.music.read-write: true
+        com.apple.security.files.user-selected.read-write: true
+        com.apple.security.files.bookmarks.app-scope: true
+  HarkTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources: [HarkTests]
+    dependencies:
+      - target: Hark
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.chaninlaw.HarkTests
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  Hark:
+    build:
+      targets: { Hark: all, HarkTests: [test] }
+    test:
+      targets: [HarkTests]
