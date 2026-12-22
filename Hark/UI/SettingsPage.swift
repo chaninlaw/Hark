@@ -15,6 +15,15 @@ enum SystemSettings {
     }
 }
 
+/// Pages in `site/`. The App Store requires the privacy policy to be reachable
+/// from inside the app. They open in the browser, so Hark itself stays offline.
+enum WebPage: String {
+    case help = "", privacy = "privacy.html"
+
+    var url: URL { URL(string: "https://hark.nin-070.workers.dev/" + rawValue)! }
+    func open() { NSWorkspace.shared.open(url) }
+}
+
 struct SettingsPage: View {
     @Bindable var model: HarkModel
     let openSupport: () -> Void
@@ -72,6 +81,14 @@ struct SettingsPage: View {
             row("Save from anywhere") { KeyboardShortcuts.Recorder(for: .quickSave) }
             row("Open at login") { Toggle("Open at login", isOn: $opensAtLogin) }
             row("Support Hark") { Button("Leave a tip…", action: openSupport) }
+            HStack(spacing: 14) {
+                Text("About Hark").accessibilityHidden(true)
+                Spacer()
+                Button("Help") { WebPage.help.open() }.help("Open Hark’s help page in your browser")
+                Button("Privacy policy") { WebPage.privacy.open() }.help("Open the privacy policy in your browser")
+            }
+            .buttonStyle(LinkButtonStyle())
+            .frame(minHeight: 34)
             divider
             HStack {
                 if confirmsErase {

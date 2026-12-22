@@ -16,6 +16,7 @@
 		2AFC8101C7DEC94B1AC275BA /* TipStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0F5DAB555F45BB8E18F0F183 /* TipStore.swift */; };
 		34A30DEBBD8E254FC339B053 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B457DAAB7CA869ECC0DBABF /* Theme.swift */; };
 		36AA606D6567F5D5EAB7957E /* MenuBarController.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6D2B8648C390970C5475520 /* MenuBarController.swift */; };
+		3D9242CE730D56F981E81BFE /* ScreenshotTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 268A963D2451E4BD6B9D4580 /* ScreenshotTests.swift */; };
 		423F9D955F87AEE37A44BA10 /* RenderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37C09773EDEF8D137413F64B /* RenderTests.swift */; };
 		43A5434DD74C4F9348E03CDF /* ModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77ED139ABEC73910550E8DE4 /* ModelTests.swift */; };
 		47B6C6A4C0A2D620488DB30C /* TimelineStrip.swift in Sources */ = {isa = PBXBuildFile; fileRef = EEE672455C281DC83BEF534C /* TimelineStrip.swift */; };
@@ -55,6 +56,7 @@
 		0F5DAB555F45BB8E18F0F183 /* TipStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TipStore.swift; sourceTree = "<group>"; };
 		121BBEF3C085B01240BFCBB2 /* Hark.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Hark.entitlements; sourceTree = "<group>"; };
 		162E5A3ADBDE0BF7EBA2E9E4 /* ClipExporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClipExporter.swift; sourceTree = "<group>"; };
+		268A963D2451E4BD6B9D4580 /* ScreenshotTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenshotTests.swift; sourceTree = "<group>"; };
 		37C09773EDEF8D137413F64B /* RenderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RenderTests.swift; sourceTree = "<group>"; };
 		42829D74091DE82377A4D6FA /* HarkApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HarkApp.swift; sourceTree = "<group>"; };
 		49F5F407F8464AC3277370FA /* HarkModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HarkModel.swift; sourceTree = "<group>"; };
@@ -155,6 +157,7 @@
 				DEC2110945FE16F49CCEBD3F /* AudioTests.swift */,
 				77ED139ABEC73910550E8DE4 /* ModelTests.swift */,
 				37C09773EDEF8D137413F64B /* RenderTests.swift */,
+				268A963D2451E4BD6B9D4580 /* ScreenshotTests.swift */,
 				D4AC557D9FCEEA8BB0354450 /* TipTests.swift */,
 			);
 			path = HarkTests;
@@ -331,6 +334,7 @@
 				62BEBAEED30FD5F85445F2E6 /* AudioTests.swift in Sources */,
 				43A5434DD74C4F9348E03CDF /* ModelTests.swift in Sources */,
 				423F9D955F87AEE37A44BA10 /* RenderTests.swift in Sources */,
+				3D9242CE730D56F981E81BFE /* ScreenshotTests.swift in Sources */,
 				C4FA2E34540073BB677A3BD4 /* TipTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

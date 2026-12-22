@@ -100,7 +100,7 @@ final class MenuBarController: NSObject {
         if model.justSaved != nil { return ("mark-saved", "Hark, clip saved") }
         return switch model.status {
         case .listening, .starting: ("mark", "Hark, listening")
-        case .welcome: ("mark", "Hark")
+        case .welcome: ("mark-paused", "Hark, not listening yet")
         case .paused: ("mark-paused", "Hark, paused")
         case .failed(let reason): ("mark-paused", "Hark, \(reason)")
         }

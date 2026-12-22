@@ -1,0 +1,22 @@
+name: Bug report
+description: Something in Hark isn't working right
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: This issue is **public**. Please leave out personal details, clip names and recordings.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What went wrong, and what did you expect instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+  - type: input
+    id: versions
+    attributes:
+      label: Hark and macOS versions

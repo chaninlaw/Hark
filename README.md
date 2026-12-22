@@ -22,8 +22,12 @@ Needs macOS 26 and Xcode 26 or later.
 | `scripts/setup-worktree.sh` | Prepare a new git worktree; T3 Code runs it for you |
 | `scripts/test.sh` | Run the tests; page pictures land in `build/renders` |
 | Xcode scheme **Hark Local Tips** | Try tips with no real money; see `docs/tips.md` |
+| `scripts/screenshots.sh` | Draw the App Store pictures into `build/app-store` |
 | `python3 scripts/build_icon.py` | Redraw the app icon and menu bar icons |
 | `xcodegen generate` | Rebuild `Hark.xcodeproj` after editing `project.yml` or adding files |
+
+`docs/app-store.md` has the store listing and release steps. `site/` holds the
+help page and privacy policy.
 
 ## How it works
 

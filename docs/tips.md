@@ -15,7 +15,8 @@ permanent, so paste them. Values must match `Tips.storekit` and `TipStore.ids`.
 | Consumable | Tip Medium | `com.chaninlaw.Hark.tip.medium` | ฿99 | Medium tip | A medium tip for Hark's developer |
 | Consumable | Tip Large | `com.chaninlaw.Hark.tip.large` | ฿349 | Large tip | A large tip for Hark's developer |
 
-Each one also needs a review screenshot of the Support page. The first in-app
+Each one also needs a review screenshot of the Support page: run
+`scripts/screenshots.sh` and use `build/app-store/iap-review.png`. The first in-app
 purchases must be submitted together with an app version.
 
 ## Try them by hand
