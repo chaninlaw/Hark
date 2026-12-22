@@ -16,7 +16,9 @@ body:
     id: steps
     attributes:
       label: Steps to reproduce
-  - type: input
-    id: versions
+  - type: textarea
+    id: details
     attributes:
-      label: Hark and macOS versions
+      label: Details
+      description: Filled in when you open this from Settings > Report a bug in Hark. Otherwise, add your Hark and macOS versions.
+      render: text

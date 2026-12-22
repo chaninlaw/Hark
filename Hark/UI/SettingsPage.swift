@@ -26,7 +26,6 @@ enum WebPage: String {
 
 struct SettingsPage: View {
     @Bindable var model: HarkModel
-    let openSupport: () -> Void
     let close: () -> Void
     @State private var microphones: [Microphone] = []
     @State private var opensAtLogin = SMAppService.mainApp.status == .enabled
@@ -80,7 +79,18 @@ struct SettingsPage: View {
             }
             row("Save from anywhere") { KeyboardShortcuts.Recorder(for: .quickSave) }
             row("Open at login") { Toggle("Open at login", isOn: $opensAtLogin) }
-            row("Support Hark") { Button("Leave a tip…", action: openSupport) }
+            HStack(spacing: 14) {
+                Text("Report a bug").accessibilityHidden(true)
+                Spacer()
+                Button("Email") { NSWorkspace.shared.open(BugReport(preferences: model.preferences).emailURL) }
+                    .help("Open a draft in your mail app. Nothing is sent until you send it.")
+                    .accessibilityLabel("Report a bug by email")
+                Button("GitHub") { NSWorkspace.shared.open(BugReport(preferences: model.preferences).issueURL) }
+                    .help("Open a public issue form in your browser. Nothing is sent until you submit it.")
+                    .accessibilityLabel("Report a bug on GitHub, public")
+            }
+            .buttonStyle(LinkButtonStyle())
+            .frame(minHeight: 34)
             HStack(spacing: 14) {
                 Text("About Hark").accessibilityHidden(true)
                 Spacer()

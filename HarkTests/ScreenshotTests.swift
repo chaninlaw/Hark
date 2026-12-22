@@ -46,7 +46,7 @@ struct ScreenshotTests {
     @Test func pictures() async throws {
         let (main, clip) = try model()
         try save("1-go-back", "Missed it?\nGo back.", "Hark keeps the last 3 hours of sound. Drag back to the moment and save it.") {
-            MainPage(model: main, openClips: {}) {}
+            MainPage(model: main, openClips: {}, openSupport: {}) {}
         }
         try writeSilence(clip)
         main.toggle(clip)
@@ -63,7 +63,7 @@ struct ScreenshotTests {
             WelcomePage(model: try! model(.welcome).0)
         }
         try save("4-settings", "You decide\nwhat it hears.", "Choose the sources, how long to keep sound, and a shortcut that saves from anywhere.") {
-            SettingsPage(model: main, openSupport: {}) {}
+            SettingsPage(model: main) {}
         }
         // For the in-app purchase review only: store pictures must not show prices.
         let tips = TipStore(backend: FakeTips())

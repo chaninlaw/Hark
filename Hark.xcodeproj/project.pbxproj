@@ -22,6 +22,7 @@
 		47B6C6A4C0A2D620488DB30C /* TimelineStrip.swift in Sources */ = {isa = PBXBuildFile; fileRef = EEE672455C281DC83BEF534C /* TimelineStrip.swift */; };
 		62BEBAEED30FD5F85445F2E6 /* AudioTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DEC2110945FE16F49CCEBD3F /* AudioTests.swift */; };
 		6524813C04891B76FBFF6BDC /* ClipPlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C197DEDD7E789B52EF78E55 /* ClipPlayer.swift */; };
+		65BE6CA1011BC41ECD817C18 /* BugReport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1AD4AD44A9C1B99225E6008B /* BugReport.swift */; };
 		70D80F20610C7D802ABA849C /* StoreKitTips.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0CC3CC04C1E925781C39FE6 /* StoreKitTips.swift */; };
 		9DFB2DB27B57C965D6C5729F /* Preferences.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB65988DFB63CEB89F67E004 /* Preferences.swift */; };
 		A2BA1F364DAB7AF558FF20EB /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = 0B8ED6B127DFBE69751F7918 /* AppIcon.icon */; };
@@ -36,6 +37,7 @@
 		EC3B84CB2AE34699D6B9F7BF /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = E767F6FB3E6AE4030F531DC4 /* Assets.xcassets */; };
 		ECF9D934F27AC4848F987F46 /* RollingBuffer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0972091735A154BDF7D00DB9 /* RollingBuffer.swift */; };
 		FD421FBC12E33753D806F582 /* ClipsPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = FCF3E8AFC9649756BE266614 /* ClipsPage.swift */; };
+		FEE10BA6DD9D44AAF8C076ED /* BugReportTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4808AA11F848CBF24421BE03 /* BugReportTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -56,9 +58,11 @@
 		0F5DAB555F45BB8E18F0F183 /* TipStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TipStore.swift; sourceTree = "<group>"; };
 		121BBEF3C085B01240BFCBB2 /* Hark.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Hark.entitlements; sourceTree = "<group>"; };
 		162E5A3ADBDE0BF7EBA2E9E4 /* ClipExporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClipExporter.swift; sourceTree = "<group>"; };
+		1AD4AD44A9C1B99225E6008B /* BugReport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BugReport.swift; sourceTree = "<group>"; };
 		268A963D2451E4BD6B9D4580 /* ScreenshotTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenshotTests.swift; sourceTree = "<group>"; };
 		37C09773EDEF8D137413F64B /* RenderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RenderTests.swift; sourceTree = "<group>"; };
 		42829D74091DE82377A4D6FA /* HarkApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HarkApp.swift; sourceTree = "<group>"; };
+		4808AA11F848CBF24421BE03 /* BugReportTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BugReportTests.swift; sourceTree = "<group>"; };
 		49F5F407F8464AC3277370FA /* HarkModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HarkModel.swift; sourceTree = "<group>"; };
 		55E0603775F00878FD0C1B44 /* AudioCapture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioCapture.swift; sourceTree = "<group>"; };
 		748BCEA2556849A177119757 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
@@ -115,6 +119,7 @@
 		037F2AFFFF9D087AB06748D3 /* Support */ = {
 			isa = PBXGroup;
 			children = (
+				1AD4AD44A9C1B99225E6008B /* BugReport.swift */,
 				C0CC3CC04C1E925781C39FE6 /* StoreKitTips.swift */,
 				0F5DAB555F45BB8E18F0F183 /* TipStore.swift */,
 			);
@@ -155,6 +160,7 @@
 			isa = PBXGroup;
 			children = (
 				DEC2110945FE16F49CCEBD3F /* AudioTests.swift */,
+				4808AA11F848CBF24421BE03 /* BugReportTests.swift */,
 				77ED139ABEC73910550E8DE4 /* ModelTests.swift */,
 				37C09773EDEF8D137413F64B /* RenderTests.swift */,
 				268A963D2451E4BD6B9D4580 /* ScreenshotTests.swift */,
@@ -307,6 +313,7 @@
 			files = (
 				EB57FF5B0004B31BF71C6192 /* AudioCapture.swift in Sources */,
 				DCCA358DE6E5D98D901D0AEF /* AudioDevices.swift in Sources */,
+				65BE6CA1011BC41ECD817C18 /* BugReport.swift in Sources */,
 				1AA5B59470934560973ED604 /* ClipExporter.swift in Sources */,
 				0014B5033B4B7F44AEEDBB95 /* ClipLibrary.swift in Sources */,
 				6524813C04891B76FBFF6BDC /* ClipPlayer.swift in Sources */,
@@ -332,6 +339,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				62BEBAEED30FD5F85445F2E6 /* AudioTests.swift in Sources */,
+				FEE10BA6DD9D44AAF8C076ED /* BugReportTests.swift in Sources */,
 				43A5434DD74C4F9348E03CDF /* ModelTests.swift in Sources */,
 				423F9D955F87AEE37A44BA10 /* RenderTests.swift in Sources */,
 				3D9242CE730D56F981E81BFE /* ScreenshotTests.swift in Sources */,
@@ -419,7 +427,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = XF37F9J9C6;
 				ENABLE_NS_ASSERTIONS = NO;
@@ -496,7 +504,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = XF37F9J9C6;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;

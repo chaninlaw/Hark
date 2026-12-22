@@ -12,10 +12,11 @@ struct PopoverView: View {
                 WelcomePage(model: model)
             } else {
                 switch page {
-                case .main: MainPage(model: model, openClips: openClips, openSettings: { page = .settings })
+                case .main: MainPage(model: model, openClips: openClips, openSupport: { page = .support },
+                                     openSettings: { page = .settings })
                 case .clips: ClipsPage(model: model) { page = .main }
-                case .settings: SettingsPage(model: model, openSupport: { page = .support }) { page = .main }
-                case .support: SupportPage(store: tips) { page = .settings }
+                case .settings: SettingsPage(model: model) { page = .main }
+                case .support: SupportPage(store: tips) { page = .main }
                 }
             }
         }
@@ -82,6 +83,7 @@ private struct AlignedLabelStyle: LabelStyle {
 struct MainPage: View {
     let model: HarkModel
     let openClips: () -> Void
+    let openSupport: () -> Void
     let openSettings: () -> Void
 
     var body: some View {
@@ -136,6 +138,7 @@ struct MainPage: View {
                 isPaused ? model.resume() : model.pause()
             }
             .help(isPaused ? "Resume listening" : "Pause listening")
+            Button("Support Hark", systemImage: "heart", action: openSupport).help("Support Hark")
             Button("Settings", systemImage: "gearshape", action: openSettings)
                 .help("Settings").keyboardShortcut(",")
         }

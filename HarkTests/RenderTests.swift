@@ -47,13 +47,19 @@ import Testing
 
     @Test func pages() async throws {
         try render(WelcomePage(model: model(.welcome, minutes: 0, selected: 0)), "1-welcome")
-        try render(MainPage(model: model(.listening, minutes: 180, selected: 300), openClips: {}) {}, "2-main")
-        try render(MainPage(model: model(.listening, minutes: 8, selected: 480, clips: false), openClips: {}) {}, "3-early")
-        try render(SettingsPage(model: model(.listening, minutes: 180, selected: 300), openSupport: {}) {}, "4-settings")
+        try render(MainPage(model: model(.listening, minutes: 180, selected: 300), openClips: {}, openSupport: {}) {}, "2-main")
+        try render(MainPage(model: model(.listening, minutes: 8, selected: 480, clips: false), openClips: {}, openSupport: {}) {}, "3-early")
+        try render(SettingsPage(model: model(.listening, minutes: 180, selected: 300)) {}, "4-settings")
         try render(ClipsPage(model: model(.listening, minutes: 60, selected: 300)) {}, "5-clips")
         let tips = TipStore(backend: FakeTips())
         await tips.load()
-        await tips.buy(tips.tips[0])
         try render(SupportPage(store: tips) {}, "6-support")
+        await tips.buy(tips.tips[0])
+        try render(SupportPage(store: tips) {}, "7-support-thanks")
+        let offline = FakeTips()
+        offline.tips = []
+        let none = TipStore(backend: offline)
+        await none.load()
+        try render(SupportPage(store: none) {}, "8-support-unavailable")
     }
 }

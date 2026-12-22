@@ -4,12 +4,7 @@ Rules and limits checked 2026-12-23. Paste the fenced text as it is.
 
 ## Listing
 
-**Name** (30 characters). Names are unique across the store, so "Hark" may be
-taken. The second line is the spare; the app itself can stay "Hark".
-
-```name
-Hark
-```
+**Name** (30 characters). "Hark" alone was taken; the app itself stays "Hark".
 
 ```name
 Hark: Save What You Heard
@@ -109,7 +104,7 @@ ENTITLEMENTS
 - files.user-selected.read-write and bookmarks.app-scope: let the user choose another folder and keep it.
 
 IN-APP PURCHASES
-Three optional consumable tips (3.1.1) that unlock nothing. Open Hark, then the gear, then "Leave a tip…".
+Three optional consumable tips (3.1.1) that unlock nothing. Open Hark, then click the heart.
 ```
 
 ## Release steps
