@@ -2,7 +2,8 @@ import SwiftUI
 
 struct PopoverView: View {
     let model: HarkModel
-    private enum Page { case main, clips, settings }
+    let tips: TipStore
+    private enum Page { case main, clips, settings, support }
     @State private var page = Page.main
 
     var body: some View {
@@ -13,7 +14,8 @@ struct PopoverView: View {
                 switch page {
                 case .main: MainPage(model: model, openClips: openClips, openSettings: { page = .settings })
                 case .clips: ClipsPage(model: model) { page = .main }
-                case .settings: SettingsPage(model: model) { page = .main }
+                case .settings: SettingsPage(model: model, openSupport: { page = .support }) { page = .main }
+                case .support: SupportPage(store: tips) { page = .settings }
                 }
             }
         }

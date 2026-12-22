@@ -7,11 +7,13 @@ import SwiftUI
 @MainActor
 final class MenuBarController: NSObject {
     private let model: HarkModel
+    private let tips: TipStore
     private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
     private let popover = NSPopover()
 
-    init(model: HarkModel) {
+    init(model: HarkModel, tips: TipStore) {
         self.model = model
+        self.tips = tips
         super.init()
         item.button?.target = self
         item.button?.action = #selector(clicked)
@@ -21,6 +23,9 @@ final class MenuBarController: NSObject {
         popover.hasFullSizeContent = true
         popover.appearance = NSAppearance(named: .darkAqua)
         popover.delegate = self
+        tips.window = { [weak self] in self?.popover.contentViewController?.view.window }
+        // The payment sheet takes focus, which would close a transient popover.
+        tips.keepOpen = { [weak self] in self?.popover.behavior = $0 ? .applicationDefined : .transient }
         observe()
     }
 
@@ -28,7 +33,7 @@ final class MenuBarController: NSObject {
         guard let button = item.button, !popover.isShown else { return }
         // A fresh view each time, so it opens on the main page and stops
         // refreshing when closed.
-        let host = NSHostingController(rootView: PopoverView(model: model))
+        let host = NSHostingController(rootView: PopoverView(model: model, tips: tips))
         host.sizingOptions = .preferredContentSize
         popover.contentViewController = host
         NSApp.activate()

@@ -19,7 +19,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Unit tests run inside the app and must not touch real audio.
         guard ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil else { return }
         let model = HarkModel()
-        let menuBar = MenuBarController(model: model)
+        let tips = TipStore(backend: StoreKitTips())
+        tips.listen()
+        let menuBar = MenuBarController(model: model, tips: tips)
         self.model = model
         self.menuBar = menuBar
 

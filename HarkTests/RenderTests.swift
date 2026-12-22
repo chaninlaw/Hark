@@ -45,11 +45,15 @@ import Testing
         Attachment.record(try #require(bitmap.representation(using: .png, properties: [:])), named: name + ".png")
     }
 
-    @Test func pages() throws {
+    @Test func pages() async throws {
         try render(WelcomePage(model: model(.welcome, minutes: 0, selected: 0)), "1-welcome")
         try render(MainPage(model: model(.listening, minutes: 180, selected: 300), openClips: {}) {}, "2-main")
         try render(MainPage(model: model(.listening, minutes: 8, selected: 480, clips: false), openClips: {}) {}, "3-early")
-        try render(SettingsPage(model: model(.listening, minutes: 180, selected: 300)) {}, "4-settings")
+        try render(SettingsPage(model: model(.listening, minutes: 180, selected: 300), openSupport: {}) {}, "4-settings")
         try render(ClipsPage(model: model(.listening, minutes: 60, selected: 300)) {}, "5-clips")
+        let tips = TipStore(backend: FakeTips())
+        await tips.load()
+        await tips.buy(tips.tips[0])
+        try render(SupportPage(store: tips) {}, "6-support")
     }
 }

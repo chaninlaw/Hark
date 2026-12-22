@@ -38,7 +38,9 @@ recent sound, so they go back and save after the moment has passed.
 - Hark hands over audio files. Transcription belongs to the receiving AI and is
   out of scope (decided 2026-12-22).
 - Keeps the last 3 hours by default; the user can choose 15 minutes to 3 hours.
-- No network access and no analytics. Unsaved sound is deleted when Hark quits.
+- Meant for the Mac App Store. Optional one-time tips (Small, Medium, Large) unlock
+  nothing and use in-app purchase. Say "tip" or "support", never "donate".
+- No network access and no analytics; macOS handles tip payments. Unsaved sound is deleted when Hark quits.
 - Never listens before the user presses "Start listening" once.
 - Clips are stereo AAC `.m4a` at 160 kbps. Longer clips step down to as low as
   64 kbps so every file stays under 100 MB.

@@ -17,6 +17,7 @@ enum SystemSettings {
 
 struct SettingsPage: View {
     @Bindable var model: HarkModel
+    let openSupport: () -> Void
     let close: () -> Void
     @State private var microphones: [Microphone] = []
     @State private var opensAtLogin = SMAppService.mainApp.status == .enabled
@@ -70,6 +71,7 @@ struct SettingsPage: View {
             }
             row("Save from anywhere") { KeyboardShortcuts.Recorder(for: .quickSave) }
             row("Open at login") { Toggle("Open at login", isOn: $opensAtLogin) }
+            row("Support Hark") { Button("Leave a tip…", action: openSupport) }
             divider
             HStack {
                 if confirmsErase {

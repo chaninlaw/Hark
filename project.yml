@@ -48,7 +48,9 @@ targets:
   HarkTests:
     type: bundle.unit-test
     platform: macOS
-    sources: [HarkTests]
+    sources:
+      - HarkTests
+      - { path: Tips.storekit, buildPhase: resources }
     dependencies:
       - target: Hark
     settings:
@@ -61,3 +63,9 @@ schemes:
       targets: { Hark: all, HarkTests: [test] }
     test:
       targets: [HarkTests]
+  # Tips work offline here. The plain scheme talks to the App Store sandbox.
+  Hark Local Tips:
+    build:
+      targets: { Hark: all }
+    run:
+      storeKitConfiguration: Tips.storekit

@@ -18,6 +18,7 @@ Needs macOS 26 and Xcode 26 or later.
 | `scripts/run.sh` | Build, then restart the app. Unsaved sound is lost |
 | `scripts/setup-worktree.sh` | Prepare a new git worktree; T3 Code runs it for you |
 | `scripts/test.sh` | Run the tests; page pictures land in `build/renders` |
+| Xcode scheme **Hark Local Tips** | Try tips with no real money; see `docs/tips.md` |
 | `python3 scripts/build_icon.py` | Redraw the app icon and menu bar icons |
 | `xcodegen generate` | Rebuild `Hark.xcodeproj` after editing `project.yml` or adding files |
 

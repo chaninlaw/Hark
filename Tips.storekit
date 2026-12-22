@@ -1,0 +1,62 @@
+{
+  "identifier": "4C1D7E52",
+  "nonRenewingSubscriptions": [],
+  "products": [
+    {
+      "displayPrice": "35.0",
+      "familyShareable": false,
+      "internalID": "6800000001",
+      "localizations": [
+        {
+          "description": "A small tip for Hark's developer",
+          "displayName": "Small tip",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "com.chaninlaw.Hark.tip.small",
+      "referenceName": "Tip Small",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "99.0",
+      "familyShareable": false,
+      "internalID": "6800000002",
+      "localizations": [
+        {
+          "description": "A medium tip for Hark's developer",
+          "displayName": "Medium tip",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "com.chaninlaw.Hark.tip.medium",
+      "referenceName": "Tip Medium",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "349.0",
+      "familyShareable": false,
+      "internalID": "6800000003",
+      "localizations": [
+        {
+          "description": "A large tip for Hark's developer",
+          "displayName": "Large tip",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "com.chaninlaw.Hark.tip.large",
+      "referenceName": "Tip Large",
+      "type": "Consumable"
+    }
+  ],
+  "settings": {
+    "_failTransactionsEnabled": false,
+    "_locale": "en_US",
+    "_storefront": "THA",
+    "_storeKitErrors": []
+  },
+  "subscriptionGroups": [],
+  "version": {
+    "major": 4,
+    "minor": 0
+  }
+}
