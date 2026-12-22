@@ -12,7 +12,7 @@ APP = Path(__file__).resolve().parent.parent / "Hark"
 ICON = APP / "AppIcon.icon"
 ASSETS = APP / "Assets.xcassets"
 
-IVORY, BRASS = "#F4ECDB", "#D9B36C"
+OFF_WHITE, LIME = "#F2F3EE", "#C8E64A"
 
 
 def ring(c, r, width, head, color, gap=62, cy=None):
@@ -60,10 +60,10 @@ def imageset(name, body):
                        "template-rendering-intent": "template"}}, indent=2) + "\n")
 
 
-write(ICON / "Assets" / "ring.svg", svg(1024, ring(512, 296, 58, 116, IVORY, cy=528)))
-write(ICON / "Assets" / "wave.svg", svg(1024, bars(512, [104, 214, 316, 174, 84], 44, 78, BRASS, cy=528)))
+write(ICON / "Assets" / "ring.svg", svg(1024, ring(512, 296, 58, 116, OFF_WHITE, cy=528)))
+write(ICON / "Assets" / "wave.svg", svg(1024, bars(512, [104, 214, 316, 174, 84], 44, 78, LIME, cy=528)))
 write(ICON / "icon.json", json.dumps({
-    "fill": {"linear-gradient": ["display-p3:0.10,0.27,0.22,1.0", "display-p3:0.03,0.10,0.08,1.0"]},
+    "fill": {"linear-gradient": ["srgb:0.173,0.176,0.173,1.0", "srgb:0.071,0.075,0.071,1.0"]},
     "groups": [
         {"layers": [{"image-name": "wave.svg", "name": "wave"}],
          "shadow": {"kind": "neutral", "opacity": 0.5},

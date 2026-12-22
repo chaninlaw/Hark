@@ -13,6 +13,9 @@ final class HarkModel {
     /// new sound arrives.
     private(set) var anchor: Int64 = 0
     private(set) var clips: [Clip] = []
+    private(set) var clipCount = 0
+    /// Clips moved to the Trash since the popover opened, newest last.
+    private(set) var trashed: [TrashedClip] = []
     private(set) var saveProgress: Double?
     private(set) var justSaved: URL?
     private(set) var isMicrophoneBlocked = false
@@ -36,6 +39,14 @@ final class HarkModel {
     @ObservationIgnored private var health: Timer?
     @ObservationIgnored private var isOn = false
     @ObservationIgnored private var isAsleep = false
+    /// Where the preview started, so its line moves apart from the picked moment.
+    private var previewStart: Int64 = 0
+    /// The user is moving the picked moment while listening.
+    private var isScrubbing = false
+    @ObservationIgnored private var scrubEnd: Task<Void, Never>?
+    static let recentClips = 3
+    @ObservationIgnored private var clipLimit = recentClips
+    @ObservationIgnored private var clipLoad = 0
 
     init(defaults: UserDefaults = .standard, library: ClipLibrary? = nil, bufferDirectory: URL? = nil) {
         let preferences = Preferences(from: defaults)
@@ -85,7 +96,7 @@ final class HarkModel {
     }
 
     func shutDown() {
-        player.stop()
+        stopPlayback()
         capture.stopAndWait()
         buffer.destroy()
     }
@@ -127,7 +138,14 @@ final class HarkModel {
     func popoverOpened() {
         refresh()
         anchor = snapshot.frame(secondsAgo: preferences.lastDuration)
+        clipLimit = Self.recentClips
         Task { await reloadClips() }
+    }
+
+    func popoverClosed() {
+        stopPlayback()
+        alert = nil
+        trashed = []
     }
 
     /// Called several times a second while the popover is open.
@@ -137,28 +155,70 @@ final class HarkModel {
         player.refresh()
     }
 
+    /// Moves the start of the clip. While listening, the sound stops until
+    /// `finishSelecting` and then goes on from the new moment.
     func select(secondsAgo: TimeInterval) {
-        if player.source == .timeline { player.stop() }
+        scrubEnd?.cancel()
+        if player.source == .timeline {
+            player.stop()
+            isScrubbing = true
+        }
         anchor = snapshot.frame(secondsAgo: secondsAgo)
         preferences.lastDuration = max(5, secondsAgo)
     }
 
+    /// `delay` lets a held arrow key settle before the sound goes on.
+    func finishSelecting(after delay: Duration = .zero) {
+        guard isScrubbing else { return }
+        scrubEnd?.cancel()
+        scrubEnd = Task {
+            try? await Task.sleep(for: delay)
+            guard !Task.isCancelled, isScrubbing else { return }
+            startPreview()
+        }
+    }
+
+    var isPreviewing: Bool { player.source == .timeline || isScrubbing }
+
+    private var playheadFrame: Int64? {
+        guard player.source == .timeline else { return nil }
+        return min(previewStart + Int64(player.elapsed * BufferSnapshot.sampleRate), snapshot.end)
+    }
+
     /// Where preview playback is, as seconds ago.
-    var playhead: TimeInterval? {
-        player.source == .timeline ? max(0, selected - player.elapsed) : nil
+    var playhead: TimeInterval? { playheadFrame.map(snapshot.secondsAgo) }
+    var playheadDate: Date? { playheadFrame.flatMap(snapshot.date) }
+
+    /// Starts the clip at the sound playing right now, without interrupting it.
+    func startAtPlayhead() {
+        guard let frame = playheadFrame else { return }
+        anchor = max(frame, snapshot.oldest)
+        preferences.lastDuration = max(5, selected)
     }
 
     // MARK: Actions
 
     func togglePreview() {
-        if player.source == .timeline { return player.stop() }
+        isPreviewing ? stopPlayback() : startPreview()
+    }
+
+    private func startPreview() {
+        isScrubbing = false
         guard let excerpt = buffer.excerpt(from: anchor) else { return }
+        previewStart = anchor
         attempt { try player.play(excerpt) }
     }
 
+    private func stopPlayback() {
+        scrubEnd?.cancel()
+        isScrubbing = false
+        player.stop()
+    }
+
     func toggle(_ clip: Clip) {
-        if player.source == .clip(clip.url) { return player.stop() }
-        attempt { try player.play(clip: clip.url) }
+        let wasPlaying = player.source == .clip(clip.url)
+        stopPlayback()
+        if !wasPlaying { attempt { try player.play(clip: clip.url) } }
     }
 
     func saveSelection() async { await save(from: anchor) }
@@ -175,7 +235,7 @@ final class HarkModel {
             alert = "There is no sound to save yet."
             return
         }
-        player.stop()
+        stopPlayback()
         saveProgress = 0
         defer { saveProgress = nil }
         do {
@@ -200,19 +260,43 @@ final class HarkModel {
         await reloadClips()
     }
 
+    func trash(_ clip: Clip) async {
+        if player.source == .clip(clip.url) { player.stop() }
+        attempt { trashed.append(try library.trash(clip)) }
+        await reloadClips()
+    }
+
+    func undoTrash() async {
+        guard let last = trashed.popLast() else { return }
+        attempt { try library.restore(last) }
+        await reloadClips()
+    }
+
     func chooseFolder(_ url: URL) async {
         attempt { try library.choose(url) }
         await reloadClips()
     }
 
     func eraseBuffer() {
-        player.stop()
+        stopPlayback()
         buffer.erase()
         refresh()
         anchor = snapshot.end
     }
 
-    func reloadClips() async { clips = await library.recent(3) }
+    func loadAllClips() async {
+        clipLimit = .max
+        await reloadClips()
+    }
+
+    func reloadClips() async {
+        clipLoad += 1
+        let load = clipLoad
+        let (found, total) = await library.newest(clipLimit)
+        // A slower, older load must not replace a newer one.
+        guard load == clipLoad else { return }
+        (clips, clipCount) = (found, total)
+    }
 
     private func attempt(_ work: () throws -> Void) {
         do { try work() } catch { alert = error.localizedDescription }
@@ -224,6 +308,7 @@ final class HarkModel {
         self.status = status
         self.snapshot = snapshot
         self.clips = clips
+        clipCount = clips.count
         anchor = snapshot.frame(secondsAgo: selected)
     }
     #endif

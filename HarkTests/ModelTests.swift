@@ -16,7 +16,7 @@ import Testing
 
     @Test func marksFitTheWindow() {
         #expect(TimeScale(window: 900).marks == [60, 300, 900])
-        #expect(TimeScale(window: 18000).marks.last == 18000)
+        #expect(TimeScale(window: 10800).marks.last == 10800)
     }
 
     @Test func durationsReadNaturally() {
@@ -28,6 +28,21 @@ import Testing
         #expect(Spoken.duration(3900) == "1 hr 5 min")
         #expect(TimeScale.snapped(308) == 315)
         #expect(TimeScale.snapped(1) == 5)
+    }
+}
+
+@Suite struct PreferencesTests {
+    @Test func keepsThreeHoursUntilTheUserChooses() throws {
+        let name = "HarkPreferences-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        #expect(Preferences(from: defaults).window == 10800)
+        #expect(Preferences.windows.contains(Preferences().window))
+        defaults.set(3600.0, forKey: "window")
+        #expect(Preferences(from: defaults).window == 3600)
+        // Hark used to offer 5 hours.
+        defaults.set(18000.0, forKey: "window")
+        #expect(Preferences(from: defaults).window == 10800)
     }
 }
 
@@ -43,5 +58,21 @@ import Testing
         let clip = Clip(url: first, date: .now, duration: 1)
         #expect(try library.rename(clip, to: "  ").lastPathComponent == first.lastPathComponent)
         #expect(try library.rename(clip, to: "Client/call 3:15").lastPathComponent == "Client-call 3.15.m4a")
+    }
+
+    @Test func trashedClipsComeBack() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let library = ClipLibrary(folder: folder)
+        let url = try library.destination(for: Date(timeIntervalSince1970: 0))
+        try Data([1]).write(to: url)
+        let clip = Clip(url: url, date: .now, duration: 1)
+        let first = try library.trash(clip)
+        #expect(!FileManager.default.fileExists(atPath: url.path(percentEncoded: false)))
+        // A new clip took the name while the old one was in the Trash.
+        try Data([2]).write(to: url)
+        try library.restore(first)
+        #expect(try Data(contentsOf: url) == Data([2]))
+        #expect(await library.newest(1).total == 2)
     }
 }

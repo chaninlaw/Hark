@@ -29,6 +29,7 @@
 		EB57FF5B0004B31BF71C6192 /* AudioCapture.swift in Sources */ = {isa = PBXBuildFile; fileRef = 55E0603775F00878FD0C1B44 /* AudioCapture.swift */; };
 		EC3B84CB2AE34699D6B9F7BF /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = E767F6FB3E6AE4030F531DC4 /* Assets.xcassets */; };
 		ECF9D934F27AC4848F987F46 /* RollingBuffer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0972091735A154BDF7D00DB9 /* RollingBuffer.swift */; };
+		FD421FBC12E33753D806F582 /* ClipsPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = FCF3E8AFC9649756BE266614 /* ClipsPage.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -66,6 +67,7 @@
 		E6D2B8648C390970C5475520 /* MenuBarController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarController.swift; sourceTree = "<group>"; };
 		E767F6FB3E6AE4030F531DC4 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		EEE672455C281DC83BEF534C /* TimelineStrip.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimelineStrip.swift; sourceTree = "<group>"; };
+		FCF3E8AFC9649756BE266614 /* ClipsPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClipsPage.swift; sourceTree = "<group>"; };
 		FDD1A63D67837E6E627AC68B /* HarkTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = HarkTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -160,6 +162,7 @@
 		FA081E40F1DFFDE98411C781 /* UI */ = {
 			isa = PBXGroup;
 			children = (
+				FCF3E8AFC9649756BE266614 /* ClipsPage.swift */,
 				A04A9D0BB0BA9A2262E33687 /* PopoverView.swift */,
 				E12A74446932F336D006479D /* SettingsPage.swift */,
 				0B457DAAB7CA869ECC0DBABF /* Theme.swift */,
@@ -272,6 +275,7 @@
 				1AA5B59470934560973ED604 /* ClipExporter.swift in Sources */,
 				0014B5033B4B7F44AEEDBB95 /* ClipLibrary.swift in Sources */,
 				6524813C04891B76FBFF6BDC /* ClipPlayer.swift in Sources */,
+				FD421FBC12E33753D806F582 /* ClipsPage.swift in Sources */,
 				26BC23B3E342339BB238E934 /* HarkApp.swift in Sources */,
 				07CDAB5796FDE542676D928C /* HarkModel.swift in Sources */,
 				36AA606D6567F5D5EAB7957E /* MenuBarController.swift in Sources */,

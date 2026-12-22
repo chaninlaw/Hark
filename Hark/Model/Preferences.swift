@@ -6,10 +6,11 @@ struct Preferences: Equatable {
     var usesMicrophone = true
     var usesSystemAudio = true
     var microphoneUID: String?
-    var window: TimeInterval = 3600
+    var window: TimeInterval = 10800
     var lastDuration: TimeInterval = 300
 
-    static let windows: [TimeInterval] = [900, 1800, 3600, 7200, 18000]
+    /// Stops at 3 hours, the most sound the Gemini app takes at once.
+    static let windows: [TimeInterval] = [900, 1800, 3600, 7200, 10800]
 
     init() {}
 
@@ -18,7 +19,7 @@ struct Preferences: Equatable {
         usesMicrophone = defaults.object(forKey: "usesMicrophone") as? Bool ?? true
         usesSystemAudio = defaults.object(forKey: "usesSystemAudio") as? Bool ?? true
         microphoneUID = defaults.string(forKey: "microphoneUID")
-        window = defaults.object(forKey: "window") as? TimeInterval ?? 3600
+        window = min(defaults.object(forKey: "window") as? TimeInterval ?? window, Self.windows.last!)
         lastDuration = defaults.object(forKey: "lastDuration") as? TimeInterval ?? 300
     }
 

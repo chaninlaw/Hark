@@ -53,7 +53,7 @@ struct SettingsPage: View {
                 HStack(spacing: 4) {
                     Text("Calls sound silent?").foregroundStyle(Theme.secondary)
                     Button("Check permission") { SystemSettings.open(.systemAudio) }
-                        .buttonStyle(.plain).foregroundStyle(Theme.brass)
+                        .buttonStyle(.plain).foregroundStyle(Theme.accent)
                 }
                 .font(.system(size: 11)).padding(.bottom, 8)
             }

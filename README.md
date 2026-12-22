@@ -1,10 +1,11 @@
 # Hark
 
 A Mac menu bar app that lets you go back and save sound you have already heard.
-It listens in the background, keeps the last hour, and erases the rest.
+It listens in the background, keeps the last 3 hours, and erases the rest.
 
 - Click the menu bar icon, drag back to the moment, and press Save.
 - Press ⌃⌥S anywhere to save the usual length without opening anything.
+- While listening, drag to jump, and press Start here to begin the clip at what you hear.
 - Clips are `.m4a` files in `~/Music/Hark`.
 - Hark has no network access. Unsaved sound is deleted when Hark quits.
 
@@ -14,7 +15,8 @@ Needs macOS 26 and Xcode 26 or later.
 
 | Command | What it does |
 | --- | --- |
-| `scripts/run.sh` | Build and open the app |
+| `scripts/run.sh` | Build, then restart the app. Unsaved sound is lost |
+| `scripts/setup-worktree.sh` | Prepare a new git worktree; T3 Code runs it for you |
 | `scripts/test.sh` | Run the tests; page pictures land in `build/renders` |
 | `python3 scripts/build_icon.py` | Redraw the app icon and menu bar icons |
 | `xcodegen generate` | Rebuild `Hark.xcodeproj` after editing `project.yml` or adding files |

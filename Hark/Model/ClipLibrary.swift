@@ -9,6 +9,12 @@ struct Clip: Identifiable, Equatable, Sendable {
     var name: String { url.deletingPathExtension().lastPathComponent }
 }
 
+struct TrashedClip: Equatable, Sendable {
+    let original: URL
+    let trashed: URL
+    var name: String { original.deletingPathExtension().lastPathComponent }
+}
+
 /// The folder clips are saved to. Clips are plain files the user owns, so the
 /// folder itself is the only record of them.
 @MainActor
@@ -16,6 +22,8 @@ final class ClipLibrary {
     private let defaults: UserDefaults
     private static let bookmarkKey = "folderBookmark"
     private(set) var folder: URL
+    /// Reading a duration opens the file, so each one is read once.
+    private var durations: [URL: (modified: Date, seconds: TimeInterval)] = [:]
 
     init(defaults: UserDefaults = .standard, folder: URL? = nil) {
         self.defaults = defaults
@@ -64,19 +72,40 @@ final class ClipLibrary {
         return target
     }
 
-    func recent(_ limit: Int) async -> [Clip] {
-        let keys: Set<URLResourceKey> = [.creationDateKey]
+    /// The Mac's own Trash, so the clip can also be put back from Finder.
+    func trash(_ clip: Clip) throws -> TrashedClip {
+        var result: NSURL?
+        try FileManager.default.trashItem(at: clip.url, resultingItemURL: &result)
+        guard let trashed = result as URL? else { throw CocoaError(.fileNoSuchFile) }
+        return TrashedClip(original: clip.url, trashed: trashed)
+    }
+
+    func restore(_ clip: TrashedClip) throws {
+        let taken = FileManager.default.fileExists(atPath: clip.original.path(percentEncoded: false))
+        try FileManager.default.moveItem(at: clip.trashed, to: taken ? free(clip.name) : clip.original)
+    }
+
+    /// The newest clips, and how many there are in all.
+    func newest(_ limit: Int) async -> (clips: [Clip], total: Int) {
+        let keys: Set<URLResourceKey> = [.creationDateKey, .contentModificationDateKey]
         let files = (try? FileManager.default.contentsOfDirectory(
             at: folder, includingPropertiesForKeys: Array(keys), options: .skipsHiddenFiles)) ?? []
-        let newest = files.filter { $0.pathExtension.lowercased() == "m4a" }
-            .map { ($0, (try? $0.resourceValues(forKeys: keys))?.creationDate ?? .distantPast) }
-            .sorted { $0.1 > $1.1 }.prefix(limit)
+        let all = files.filter { $0.pathExtension.lowercased() == "m4a" }
+            .map { url in
+                let values = try? url.resourceValues(forKeys: keys)
+                return (url: url, created: values?.creationDate ?? .distantPast,
+                        modified: values?.contentModificationDate ?? .distantPast)
+            }
+            .sorted { $0.created > $1.created }
         var clips: [Clip] = []
-        for (url, date) in newest {
-            guard let duration = try? await AVURLAsset(url: url).load(.duration).seconds else { continue }
-            clips.append(Clip(url: url, date: date, duration: duration))
+        for file in all.prefix(limit) {
+            var seconds = durations[file.url].flatMap { $0.modified == file.modified ? $0.seconds : nil }
+            if seconds == nil { seconds = try? await AVURLAsset(url: file.url).load(.duration).seconds }
+            guard let seconds else { continue }
+            durations[file.url] = (file.modified, seconds)
+            clips.append(Clip(url: file.url, date: file.created, duration: seconds))
         }
-        return clips
+        return (clips, all.count)
     }
 
     private func free(_ name: String) -> URL {

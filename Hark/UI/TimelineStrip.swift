@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// The past, drawn as a waveform. Now is on the right; drag to choose how far
-/// back to go.
+/// The past, drawn as a waveform. Now is on the right. The handle always marks
+/// where the clip starts; the thin line is the sound playing and can't be dragged.
 struct TimelineStrip: View {
     let model: HarkModel
     @FocusState private var isFocused: Bool
@@ -18,7 +18,7 @@ struct TimelineStrip: View {
                     .contentShape(.rect)
                     .gesture(DragGesture(minimumDistance: 0).onChanged { drag in
                         select(model.scale.secondsAgo(at: 1 - drag.location.x / width))
-                    })
+                    }.onEnded { _ in model.finishSelecting() })
             }
             .frame(height: Self.height)
             marks
@@ -28,7 +28,7 @@ struct TimelineStrip: View {
         .focusEffectDisabled()
         .overlay(alignment: .top) {
             if isFocused {
-                RoundedRectangle(cornerRadius: 8).stroke(Theme.brass.opacity(0.35))
+                RoundedRectangle(cornerRadius: 8).stroke(Theme.accent.opacity(0.35))
                     .frame(height: Self.height + 8).padding(.horizontal, -6).offset(y: -4)
                     .allowsHitTesting(false)
             }
@@ -41,7 +41,7 @@ struct TimelineStrip: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("How far back to go")
+        .accessibilityLabel("Where the clip starts")
         .accessibilityValue(Spoken.duration(model.selected))
         .accessibilityAdjustableAction { step($0 == .increment ? 1 : -1) }
     }
@@ -53,9 +53,9 @@ struct TimelineStrip: View {
                 .position(x: width - 11, y: 8)
             ForEach(model.scale.marks, id: \.self) { mark in
                 let x = width * (1 - model.scale.position(of: mark))
-                Button(Spoken.tick(mark)) { select(mark) }
+                Button(Spoken.tick(mark)) { select(mark); model.finishSelecting() }
                     .buttonStyle(.plain)
-                    .foregroundStyle(mark <= model.available + 1 ? Theme.ivory : Theme.secondary.opacity(0.6))
+                    .foregroundStyle(mark <= model.available + 1 ? Theme.text : Theme.secondary.opacity(0.6))
                     .frame(width: 30, height: 18)
                     .contentShape(.rect)
                     .disabled(mark > model.available + 1)
@@ -74,6 +74,7 @@ struct TimelineStrip: View {
         let current = model.selected
         let amount: TimeInterval = current < 60 ? 5 : current < 600 ? 30 : 60
         select(max(5, current + direction * amount))
+        model.finishSelecting(after: .milliseconds(300))
     }
 
     private func draw(in context: inout GraphicsContext, size: CGSize) {
@@ -88,18 +89,18 @@ struct TimelineStrip: View {
             let level = snapshot.level(from: newer, to: older)
             let height = level.map { max(3, Self.loudness($0) * size.height) } ?? 2
             let rect = CGRect(x: right - Self.bar, y: (size.height - height) / 2, width: Self.bar, height: height)
-            let color = level == nil ? Theme.hairline : rect.midX >= handle ? Theme.brass : Theme.faint
+            let color = level == nil ? Theme.hairline : rect.midX >= handle ? Theme.accent : Theme.faint
             context.fill(Path(roundedRect: rect, cornerRadius: Self.bar / 2), with: .color(color))
         }
         guard snapshot.available > 0 else { return }
         let x = min(max(handle, 5), size.width - 5)
         context.fill(Path(roundedRect: CGRect(x: x - 1, y: 0, width: 2, height: size.height), cornerRadius: 1),
-                     with: .color(Theme.ivory))
-        context.fill(Path(ellipseIn: CGRect(x: x - 5, y: 0, width: 10, height: 10)), with: .color(Theme.ivory))
+                     with: .color(Theme.text))
+        context.fill(Path(ellipseIn: CGRect(x: x - 5, y: 0, width: 10, height: 10)), with: .color(Theme.text))
         if let playhead = model.playhead {
             let x = size.width * (1 - scale.position(of: playhead))
             context.fill(Path(CGRect(x: x - 0.75, y: 6, width: 1.5, height: size.height - 12)),
-                         with: .color(Theme.ivory))
+                         with: .color(Theme.text))
         }
     }
 

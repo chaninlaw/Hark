@@ -105,7 +105,6 @@ final class MenuBarController: NSObject {
 extension MenuBarController: NSPopoverDelegate {
     func popoverDidClose(_ notification: Notification) {
         popover.contentViewController = nil
-        model.player.stop()
-        model.alert = nil
+        model.popoverClosed()
     }
 }

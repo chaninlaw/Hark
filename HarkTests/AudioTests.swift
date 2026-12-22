@@ -120,6 +120,14 @@ private func fill(_ buffer: RollingBuffer, seconds: Int, endingAt end: Date, fro
         let duration = try await AVURLAsset(url: url).load(.duration).seconds
         #expect(abs(duration - 3) < 0.05)
     }
+
+    @Test func longClipsStaySmallEnoughForAI() {
+        #expect(ClipExporter.bitRate(for: 300) == 160_000)
+        #expect(ClipExporter.bitRate(for: 3600) == 160_000)
+        #expect(ClipExporter.bitRate(for: 5400) == 128_000)
+        #expect(ClipExporter.bitRate(for: 7200) == 96_000)
+        #expect(ClipExporter.bitRate(for: 10800) == 64_000)
+    }
 }
 
 @Suite struct MixerTests {

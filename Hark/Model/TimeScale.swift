@@ -17,7 +17,7 @@ struct TimeScale: Equatable, Sendable {
 
     /// Round marks that fit in the window, newest first.
     var marks: [TimeInterval] {
-        [1, 5, 15, 30, 60, 120, 300].map { $0 * 60 }.filter { $0 <= window }
+        [1, 5, 15, 30, 60, 120, 180].map { $0 * 60 }.filter { $0 <= window }
     }
 
     /// Rounds a dragged value to a step a person would say out loud.

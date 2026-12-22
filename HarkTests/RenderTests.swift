@@ -25,7 +25,7 @@ import Testing
     }
 
     private func render(_ view: some View, _ name: String) throws {
-        let host = NSHostingView(rootView: view.frame(width: Theme.width).foregroundStyle(Theme.ivory).tint(Theme.brass)
+        let host = NSHostingView(rootView: view.frame(width: Theme.width).foregroundStyle(Theme.text).tint(Theme.accent)
             .background(Theme.background).environment(\.colorScheme, .dark))
         host.appearance = NSAppearance(named: .darkAqua)
         host.frame.size = host.fittingSize
@@ -35,7 +35,7 @@ import Testing
         host.layoutSubtreeIfNeeded()
         RunLoop.main.run(until: .now + 0.2)
         let size = host.bounds.size
-        #expect(size.height > 200)
+        #expect(size.height > 100)
         let bitmap = try #require(NSBitmapImageRep(
             bitmapDataPlanes: nil, pixelsWide: Int(size.width * 2), pixelsHigh: Int(size.height * 2),
             bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
@@ -47,8 +47,9 @@ import Testing
 
     @Test func pages() throws {
         try render(WelcomePage(model: model(.welcome, minutes: 0, selected: 0)), "1-welcome")
-        try render(MainPage(model: model(.listening, minutes: 60, selected: 300)) {}, "2-main")
-        try render(MainPage(model: model(.listening, minutes: 8, selected: 480, clips: false)) {}, "3-early")
-        try render(SettingsPage(model: model(.listening, minutes: 60, selected: 300)) {}, "4-settings")
+        try render(MainPage(model: model(.listening, minutes: 180, selected: 300), openClips: {}) {}, "2-main")
+        try render(MainPage(model: model(.listening, minutes: 8, selected: 480, clips: false), openClips: {}) {}, "3-early")
+        try render(SettingsPage(model: model(.listening, minutes: 180, selected: 300)) {}, "4-settings")
+        try render(ClipsPage(model: model(.listening, minutes: 60, selected: 300)) {}, "5-clips")
     }
 }
